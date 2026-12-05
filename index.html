@@ -49,7 +49,7 @@ p:first-child{text-indent:0}
 <p>可是，当你问我</p>
 <figure class="film" id="filmFigure">
 <div class="film-shell">
-<video id="film" src="video-540.mp4" width="540" height="960" poster="video-poster-540.jpg" controls playsinline preload="metadata" aria-label="文末视频"></video>
+<video id="film" src="video-540.mp4" width="540" height="960" poster="video-poster-540.jpg" controls playsinline preload="none" aria-label="文末视频"></video>
 <button class="film-play" id="filmPlay" type="button" aria-label="播放视频">
 <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="rgba(30,30,30,.52)"/><path d="M26 19.5 46 32 26 44.5Z" fill="#fff"/></svg>
 <span class="film-play-label" id="filmPlayLabel">播放视频</span>
@@ -104,9 +104,37 @@ p:first-child{text-indent:0}
         film.addEventListener("play", stopMusicForVideo);
 
         if (filmPlay && filmFigure) {
+          const filmSource = "video-540.mp4";
+          let filmBlobUrl = null;
+          let filmStarted = false;
+          const filmFetch = new AbortController();
+
+          window.setTimeout(() => {
+            if (filmStarted) return;
+            fetch(filmSource, { signal: filmFetch.signal, cache: "force-cache" })
+              .then((response) => response.ok ? response.blob() : null)
+              .then((blob) => {
+                if (!blob) return;
+                filmBlobUrl = URL.createObjectURL(blob);
+                if (!filmStarted && film.paused) {
+                  film.src = filmBlobUrl;
+                  film.load();
+                }
+              })
+              .catch(() => {});
+          }, 1000);
+
           filmPlay.addEventListener("click", async () => {
+            filmStarted = true;
+            filmFetch.abort();
             filmFigure.classList.add("is-loading");
             filmPlayLabel.textContent = "加载中…";
+            if (filmBlobUrl) {
+              film.src = filmBlobUrl;
+            } else {
+              film.src = filmSource;
+            }
+            film.load();
             try {
               await film.play();
             } catch (error) {
