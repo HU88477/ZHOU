@@ -49,11 +49,10 @@ p:first-child{text-indent:0}
       const audio = document.getElementById("bgm");
       const film = document.getElementById("film");
       let started = false;
-      let videoMode = false;
-      let bgmWasPlaying = false;
+      let musicDisabled = false;
 
       const start = async () => {
-        if (videoMode || started || !audio.paused) return;
+        if (musicDisabled || started || !audio.paused) return;
         audio.volume = 0.55;
         try {
           await audio.play();
@@ -63,6 +62,15 @@ p:first-child{text-indent:0}
         }
       };
 
+      const stopMusicForVideo = () => {
+        musicDisabled = true;
+        started = false;
+        audio.pause();
+      };
+
+      audio.addEventListener("play", () => {
+        if (musicDisabled) audio.pause();
+      });
       audio.addEventListener("canplay", start);
       document.addEventListener("WeixinJSBridgeReady", start, false);
       if (window.WeixinJSBridge) start();
@@ -73,26 +81,8 @@ p:first-child{text-indent:0}
       });
 
       if (film) {
-        film.addEventListener("pointerdown", () => {
-          videoMode = true;
-          bgmWasPlaying = !audio.paused;
-          audio.pause();
-          started = false;
-        }, true);
-
-        film.addEventListener("play", () => {
-          videoMode = true;
-          bgmWasPlaying = !audio.paused || bgmWasPlaying;
-          audio.pause();
-          started = false;
-        });
-
-        film.addEventListener("ended", () => {
-          videoMode = false;
-          if (bgmWasPlaying) {
-            audio.play().then(() => { started = true; }).catch(() => {});
-          }
-        });
+        film.addEventListener("pointerdown", stopMusicForVideo, true);
+        film.addEventListener("play", stopMusicForVideo);
       }
     })();
   </script>
