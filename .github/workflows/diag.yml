@@ -1,0 +1,10 @@
+name: diag
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: self-hosted
+    steps:
+      - run: echo "runner-ok"
